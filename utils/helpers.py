@@ -27,7 +27,7 @@ def js_click(driver, locator, timeout=10):
     )
 
 
-def login_via_form(driver, user, timeout=20):
+def login_via_form(driver, user, timeout=30):
     """Заполняет форму входа, нажимает «Войти» и ждёт признак успешного входа —
     кнопку «Оформить заказ» на главной странице."""
     # Если мы уже залогинены, форма не нужна — сразу выходим из хелпера

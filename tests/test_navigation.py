@@ -4,7 +4,7 @@ from selenium.webdriver.support import expected_conditions as EC
 
 from conftest import BASE_URL
 from locators import MainPageLocators, ProfilePageLocators
-from tests.helpers import js_click, login_via_form
+from utils.helpers import js_click, login_via_form
 
 
 class TestNavigation:

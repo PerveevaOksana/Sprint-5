@@ -3,7 +3,7 @@ from selenium.webdriver.support import expected_conditions as EC
 
 from conftest import BASE_URL
 from locators import MainPageLocators, ProfilePageLocators, LoginPageLocators
-from tests.helpers import login_via_form
+from utils.helpers import login_via_form
 
 
 class TestPersonalCabinet:

@@ -8,7 +8,7 @@ from locators import (
     RecoveryPageLocators,
     RegistrationPageLocators,
 )
-from tests.helpers import login_via_form
+from utils.helpers import login_via_form
 
 
 class TestLogin:
