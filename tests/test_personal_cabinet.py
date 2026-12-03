@@ -26,10 +26,16 @@ class TestPersonalCabinet:
 
         # 3. Кнопка «Выход» должна быть видна
         wait.until(EC.visibility_of_element_located(ProfilePageLocators.LOGOUT_BUTTON))
-        assert driver.find_element(*ProfilePageLocators.LOGOUT_BUTTON).is_displayed()
+        assert driver.find_element(*ProfilePageLocators.LOGOUT_BUTTON).is_displayed(), (
+            "В личном кабинете не видна кнопка «Выход»"
+        )
 
         # 4. Выходим из аккаунта
         driver.find_element(*ProfilePageLocators.LOGOUT_BUTTON).click()
 
         # После выхода мы должны оказаться на странице входа
-        wait.until(EC.visibility_of_element_located(LoginPageLocators.EMAIL_FIELD))
+        email_field = wait.until(EC.visibility_of_element_located(LoginPageLocators.EMAIL_FIELD))
+        assert email_field.is_displayed(), "После выхода не открылась форма входа"
+        assert driver.current_url.endswith("/login"), (
+            f"После выхода ожидалась страница входа, открылся {driver.current_url}"
+        )
