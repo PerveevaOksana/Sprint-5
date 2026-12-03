@@ -10,7 +10,12 @@ class TestRegistration:
         """Успешная регистрация: после заполнения формы попадаем на страницу входа."""
         driver = new_user["driver"]
         wait = WebDriverWait(driver, 10)
-        wait.until(EC.visibility_of_element_located(LoginPageLocators.TITLE_LOGIN))
+
+        title_login = wait.until(EC.visibility_of_element_located(LoginPageLocators.TITLE_LOGIN))
+        assert title_login.is_displayed(), "После регистрации не открылась страница входа"
+        assert driver.current_url.endswith("/login"), (
+            f"Ожидалась страница входа, открылся {driver.current_url}"
+        )
 
     def test_registration_fails_with_short_password(self, driver):
         """Ошибка «Некорректный пароль» при пароле короче 6 символов."""

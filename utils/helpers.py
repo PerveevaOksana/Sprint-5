@@ -27,15 +27,15 @@ def js_click(driver, locator, timeout=10):
     )
 
 
-def login_via_form(driver, user, timeout=20):
-    """Заполняет форму входа, нажимает «Войти» и ждёт признак успешного входа —
-    кнопку «Оформить заказ» на главной странице."""
-    # Если мы уже залогинены, форма не нужна — сразу выходим из хелпера
+def login_via_form(driver, user, timeout=30):
+    """Заполняет форму входа, нажимает «Войти» и возвращает кнопку
+    «Оформить заказ» — по ней тест делает assert."""
+    # Если уже залогинены — сразу возвращаем найденную кнопку
     try:
         WebDriverWait(driver, 3).until(
             EC.visibility_of_element_located(MainPageLocators.ORDER_BUTTON)
         )
-        return
+        return driver.find_element(*MainPageLocators.ORDER_BUTTON)
     except TimeoutException:
         pass
 
@@ -48,4 +48,4 @@ def login_via_form(driver, user, timeout=20):
     submit = driver.find_element(*LoginPageLocators.SUBMIT_BUTTON)
     driver.execute_script("arguments[0].click();", submit)
 
-    wait.until(EC.visibility_of_element_located(MainPageLocators.ORDER_BUTTON))
+    return wait.until(EC.visibility_of_element_located(MainPageLocators.ORDER_BUTTON))

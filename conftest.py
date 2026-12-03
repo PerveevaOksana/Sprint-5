@@ -49,7 +49,6 @@ def driver():
     driver = webdriver.Chrome()
     driver.maximize_window()
     yield driver
-    ########time.sleep(5)  # <-- пауза перед закрытием: успеем посмотреть
     driver.quit()
 
 
