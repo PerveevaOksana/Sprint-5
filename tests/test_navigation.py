@@ -60,17 +60,29 @@ class TestNavigation:
         assert driver.find_element(*MainPageLocators.ORDER_BUTTON).is_displayed()
 
     @pytest.mark.parametrize(
-        "section_name, section_locator",
+        "section_name, section_locator, pre_switch",
         [
-            ("Булки", MainPageLocators.TAB_BUNS),
-            ("Соусы", MainPageLocators.TAB_SAUCES),
-            ("Начинки", MainPageLocators.TAB_FILLINGS),
+            # «Булки» активны по умолчанию: сначала уходим на «Начинки»,
+            # иначе проверка пройдёт даже без клика по «Булкам»
+            ("Булки", MainPageLocators.TAB_BUNS, ("Начинки", MainPageLocators.TAB_FILLINGS)),
+            ("Соусы", MainPageLocators.TAB_SAUCES, None),
+            ("Начинки", MainPageLocators.TAB_FILLINGS, None),
         ],
     )
-    def test_constructor_sections(self, driver, section_name, section_locator):
+    def test_constructor_sections(self, driver, section_name, section_locator, pre_switch):
         """Работают переходы к разделам конструктора: вкладка становится активной."""
         driver.get(BASE_URL)
         wait = WebDriverWait(driver, 10)
+
+        # Для вкладки, активной по умолчанию, сначала переключаемся на другую
+        if pre_switch is not None:
+            pre_name, pre_locator = pre_switch
+            wait.until(EC.visibility_of_element_located(pre_locator))
+            js_click(driver, pre_locator)
+            pre_active = wait.until(
+                EC.visibility_of_element_located(MainPageLocators.active_tab(pre_name))
+            )
+            assert pre_active.is_displayed()
 
         wait.until(EC.visibility_of_element_located(section_locator))
         js_click(driver, section_locator)
