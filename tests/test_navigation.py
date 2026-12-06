@@ -2,18 +2,15 @@ import pytest
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
-from conftest import BASE_URL
+from urls import BASE_URL
 from locators import MainPageLocators, ProfilePageLocators
-from utils.helpers import js_click, login_via_form
+from utils.helpers import js_click
 
 
 class TestNavigation:
-    def test_go_to_personal_cabinet(self, driver, new_user):
+    def test_go_to_personal_cabinet(self, driver, logged_in_user):
         """Переход в личный кабинет по клику на «Личный Кабинет»."""
-        driver.get(BASE_URL + "login")
         wait = WebDriverWait(driver, 10)
-
-        login_via_form(driver, new_user)
 
         wait.until(EC.visibility_of_element_located(MainPageLocators.PERSONAL_ACCOUNT_BUTTON))
         js_click(driver, MainPageLocators.PERSONAL_ACCOUNT_BUTTON)
@@ -22,12 +19,9 @@ class TestNavigation:
         wait.until(EC.visibility_of_element_located(ProfilePageLocators.LOGOUT_BUTTON))
         assert driver.find_element(*ProfilePageLocators.LOGOUT_BUTTON).is_displayed()
 
-    def test_go_to_constructor_by_button(self, driver, new_user):
+    def test_go_to_constructor_by_button(self, driver, logged_in_user):
         """Переход из личного кабинета в конструктор по кнопке «Конструктор»."""
-        driver.get(BASE_URL + "login")
         wait = WebDriverWait(driver, 10)
-
-        login_via_form(driver, new_user)
 
         # Открываем личный кабинет
         wait.until(EC.visibility_of_element_located(MainPageLocators.PERSONAL_ACCOUNT_BUTTON))
@@ -42,12 +36,9 @@ class TestNavigation:
         wait.until(EC.visibility_of_element_located(MainPageLocators.ORDER_BUTTON))
         assert driver.find_element(*MainPageLocators.ORDER_BUTTON).is_displayed()
 
-    def test_go_to_constructor_by_logo(self, driver, new_user):
+    def test_go_to_constructor_by_logo(self, driver, logged_in_user):
         """Переход из личного кабинета в конструктор по логотипу Stellar Burgers."""
-        driver.get(BASE_URL + "login")
         wait = WebDriverWait(driver, 10)
-
-        login_via_form(driver, new_user)
 
         wait.until(EC.visibility_of_element_located(MainPageLocators.PERSONAL_ACCOUNT_BUTTON))
         js_click(driver, MainPageLocators.PERSONAL_ACCOUNT_BUTTON)
@@ -88,6 +79,5 @@ class TestNavigation:
         js_click(driver, section_locator)
 
         active = MainPageLocators.active_tab(section_name)
-        # Держим элемент, который вернуло ожидание, — без повторного поиска
         active_element = wait.until(EC.visibility_of_element_located(active))
         assert active_element.is_displayed()

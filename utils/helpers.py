@@ -1,4 +1,12 @@
-from selenium.common.exceptions import TimeoutException
+import time
+
+from selenium.common.exceptions import (
+    TimeoutException,
+    NoSuchElementException,
+    ElementClickInterceptedException,
+)
+from selenium.webdriver.common.by import By
+from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
@@ -27,9 +35,61 @@ def js_click(driver, locator, timeout=10):
     )
 
 
+def safe_click(driver, locator, timeout=15):
+    """Кликает по элементу. Если клик перехватил оверлей модалки —
+    пережидает и пробует снова, пока не истечёт таймаут."""
+    end_time = time.monotonic() + timeout
+    while True:
+        element = WebDriverWait(driver, timeout).until(
+            EC.element_to_be_clickable(locator)
+        )
+        try:
+            element.click()
+            return element
+        except ElementClickInterceptedException:
+            if time.monotonic() >= end_time:
+                raise
+            time.sleep(1)
+
+
+def fill_field(driver, locator, value, timeout=30):
+    """Надёжно вводит текст в поле React-формы: выделяет всё содержимое
+    (Ctrl+A) и вводит значение поверх. Обычный clear() в React не работает —
+    состояние компонента возвращает старый текст, и значения задваиваются."""
+    field = WebDriverWait(driver, timeout).until(
+        EC.element_to_be_clickable(locator)
+    )
+    field.click()
+    field.send_keys(Keys.CONTROL, "a")
+    field.send_keys(value)
+
+
+def _read_field_value(driver, locator):
+    """Возвращает текущее значение поля ввода или заглушку."""
+    try:
+        return driver.find_element(*locator).get_attribute("value")
+    except NoSuchElementException:
+        return "<поле не найдено>"
+
+
+def _collect_error_text(driver):
+    """Собирает тексты всех видимых ошибок формы, если они есть."""
+    try:
+        errors = driver.find_elements(
+            By.XPATH, "//*[contains(@class, 'input__error')]"
+        )
+        return " | ".join(e.text for e in errors if e.text.strip())
+    except Exception:
+        return ""
+
+
 def login_via_form(driver, user, timeout=30):
     """Заполняет форму входа, нажимает «Войти» и возвращает кнопку
-    «Оформить заказ» — по ней тест делает assert."""
+    «Оформить заказ» — по ней тест делает assert.
+
+    При неудаче повторяет попытку с перезаполнением полей (замена через
+    Ctrl+A — безопасно при повторах) и добавляет диагностику в исключение.
+    """
     # Если уже залогинены — сразу возвращаем найденную кнопку
     try:
         WebDriverWait(driver, 3).until(
@@ -39,13 +99,37 @@ def login_via_form(driver, user, timeout=30):
     except TimeoutException:
         pass
 
-    wait = WebDriverWait(driver, timeout)
-    wait.until(EC.visibility_of_element_located(LoginPageLocators.EMAIL_FIELD))
-    driver.find_element(*LoginPageLocators.EMAIL_FIELD).send_keys(user["email"])
-    driver.find_element(*LoginPageLocators.PASSWORD_FIELD).send_keys(user["password"])
+    end_time = time.monotonic() + timeout
+    attempt = 0
 
-    # Кликаем через JS — исключаем перехват клика перекрывающими слоями
-    submit = driver.find_element(*LoginPageLocators.SUBMIT_BUTTON)
-    driver.execute_script("arguments[0].click();", submit)
+    while time.monotonic() < end_time:
+        attempt += 1
 
-    return wait.until(EC.visibility_of_element_located(MainPageLocators.ORDER_BUTTON))
+        fill_field(driver, LoginPageLocators.EMAIL_FIELD, user["email"])
+        fill_field(driver, LoginPageLocators.PASSWORD_FIELD, user["password"])
+
+        safe_click(driver, LoginPageLocators.SUBMIT_BUTTON)
+
+        # Даём сайту время ответить
+        try:
+            return WebDriverWait(driver, 10).until(
+                EC.visibility_of_element_located(MainPageLocators.ORDER_BUTTON)
+            )
+        except TimeoutException:
+            pass
+
+        if time.monotonic() >= end_time:
+            break
+
+    raise TimeoutException(
+        "Не удалось войти за {t} сек ({n} попыток). "
+        "URL: {url}; email в поле: {email!r}; пароль введён: {pwd!r}; "
+        "ошибки формы: {err}".format(
+            t=timeout,
+            n=attempt,
+            url=driver.current_url,
+            email=_read_field_value(driver, LoginPageLocators.EMAIL_FIELD),
+            pwd=_read_field_value(driver, LoginPageLocators.PASSWORD_FIELD),
+            err=_collect_error_text(driver) or "нет",
+        )
+    )

@@ -14,3 +14,5 @@ debug_page.html
 .idea/
 .vscode/
 .DS_Store
+
+fail_*.png
