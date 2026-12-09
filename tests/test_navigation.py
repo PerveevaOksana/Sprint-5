@@ -51,33 +51,32 @@ class TestNavigation:
         assert driver.find_element(*MainPageLocators.ORDER_BUTTON).is_displayed()
 
     @pytest.mark.parametrize(
-        "section_name, section_locator, pre_switch",
+        "start_name, start_locator, section_name, section_locator",
         [
-            # «Булки» активны по умолчанию: сначала уходим на «Начинки»,
-            # иначе проверка пройдёт даже без клика по «Булкам»
-            ("Булки", MainPageLocators.TAB_BUNS, ("Начинки", MainPageLocators.TAB_FILLINGS)),
-            ("Соусы", MainPageLocators.TAB_SAUCES, None),
-            ("Начинки", MainPageLocators.TAB_FILLINGS, None),
+            # из «Соусов» переходим к «Булкам»
+            ("Соусы", MainPageLocators.TAB_SAUCES, "Булки", MainPageLocators.TAB_BUNS),
+            # из «Булок» (вкладка по умолчанию) — к «Соусам»
+            ("Булки", MainPageLocators.TAB_BUNS, "Соусы", MainPageLocators.TAB_SAUCES),
+            # из «Соусов» — к «Начинкам»
+            ("Соусы", MainPageLocators.TAB_SAUCES, "Начинки", MainPageLocators.TAB_FILLINGS),
         ],
+        ids=["Булки", "Соусы", "Начинки"],
     )
-    def test_constructor_sections(self, driver, section_name, section_locator, pre_switch):
+    def test_constructor_sections(self, driver, start_name, start_locator, section_name, section_locator):
         """Работают переходы к разделам конструктора: вкладка становится активной."""
         driver.get(BASE_URL)
         wait = WebDriverWait(driver, 10)
 
-        # Для вкладки, активной по умолчанию, сначала переключаемся на другую
-        if pre_switch is not None:
-            pre_name, pre_locator = pre_switch
-            wait.until(EC.visibility_of_element_located(pre_locator))
-            js_click(driver, pre_locator)
-            pre_active = wait.until(
-                EC.visibility_of_element_located(MainPageLocators.active_tab(pre_name))
-            )
-            assert pre_active.is_displayed()
+        # Для каждого случая сначала уходим на «стартовую» вкладку
+        wait.until(EC.visibility_of_element_located(start_locator))
+        js_click(driver, start_locator)
+        wait.until(EC.visibility_of_element_located(MainPageLocators.active_tab(start_name)))
 
+        # Затем кликаем по целевой вкладке и проверяем, что она активна
         wait.until(EC.visibility_of_element_located(section_locator))
         js_click(driver, section_locator)
 
-        active = MainPageLocators.active_tab(section_name)
-        active_element = wait.until(EC.visibility_of_element_located(active))
+        active_element = wait.until(
+            EC.visibility_of_element_located(MainPageLocators.active_tab(section_name))
+        )
         assert active_element.is_displayed()

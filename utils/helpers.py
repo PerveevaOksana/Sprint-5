@@ -4,6 +4,7 @@ from selenium.common.exceptions import (
     TimeoutException,
     NoSuchElementException,
     ElementClickInterceptedException,
+    StaleElementReferenceException,
 )
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
@@ -37,19 +38,19 @@ def js_click(driver, locator, timeout=10):
 
 def safe_click(driver, locator, timeout=15):
     """Кликает по элементу. Если клик перехватил оверлей модалки —
-    пережидает и пробует снова, пока не истечёт таймаут."""
-    end_time = time.monotonic() + timeout
-    while True:
-        element = WebDriverWait(driver, timeout).until(
-            EC.element_to_be_clickable(locator)
-        )
+    повторяет попытку, пока не истечёт таймаут."""
+    def try_click(d):
+        try:
+            element = EC.element_to_be_clickable(locator)(d)
+        except (NoSuchElementException, StaleElementReferenceException):
+            return False
         try:
             element.click()
             return element
         except ElementClickInterceptedException:
-            if time.monotonic() >= end_time:
-                raise
-            time.sleep(1)
+            return False
+
+    return WebDriverWait(driver, timeout).until(try_click)
 
 
 def fill_field(driver, locator, value, timeout=30):
